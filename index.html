@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Honkai: Star Rail — Astral Express Trailblaze</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap"
+        rel="stylesheet" />
+</head>
+
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="audio/cyrene_theme.mp3" type="audio/mp3">
+    </audio>
+
+    <canvas id="starfield"></canvas>
+
+    <header class="navbar">
+        <div class="logo">ASTRAL EXPRESS</div>
+        <button class="menu-toggle" aria-label="Toggle Navigation">&#9776;</button>
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#characters">Characters</a></li>
+                <li><a href="#lore">Lore</a></li>
+                <li><a href="#gallery">Gallery</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1>Honkai: Star Rail</h1>
+            <p>Embark on the trailblaze through galaxies, destinies, and forgotten worlds.</p>
+            <button class="profile-btn">View Profile</button>
+        </div>
+        <div class="profile">
+            <img src="images/stelle.jpeg" alt="Trailblazer Stelle" />
+        </div>
+    </section>
+
+    <section id="characters" class="characters">
+        <h2>Featured Characters</h2>
+        <div class="character-slider">
+            <div class="char-card" data-name="castorice">
+                <img src="images/castorice.jpeg" alt="Castorice" />
+                <h3>Castorice</h3>
+            </div>
+            <div class="char-card" data-name="cyrene">
+                <img src="images/cyrene.jpeg" alt="Cyrene" />
+                <h3>Cyrene</h3>
+            </div>
+            <div class="char-card" data-name="hyacine">
+                <img src="images/hyacine.jpeg" alt="Hyacine" />
+                <h3>Hyacine</h3>
+            </div>
+        </div>
+    </section>
+
+    <div id="charModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="modalName"></h2>
+            <p id="modalLore">Detail Lore tentang karakter akan muncul di sini.</p>
+        </div>
+    </div>
+
+    <section id="lore" class="lore">
+        <h2>Cosmic Lore</h2>
+        <p>The universe is a vast stage filled with aeons, destinies, and forgotten timelines.
+            Follow the Trailblazer as they unravel cosmic mysteries.</p>
+    </section>
+
+    <section id="gallery" class="gallery">
+        <h2>Gallery</h2>
+        <div class="grid-gallery">
+            <img src="images/castorice_eidolon.jpeg" alt="Castorice Eidolon" />
+            <img src="images/cyrene_eidolon.jpeg" alt="Cyrene Eidolon" />
+            <img src="images/evernight_eidolon.jpeg" alt="Evernights Eidolon" />
+            <img src="images/hyacine_eidolon.jpeg" alt="Hyacine Eidolon" />
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>&copy; 2025 Astral Express Fan Project</p>
+    </footer>
+
+    <script>
+        // Logika Starfield (Canvas)
+        (() => {
+            const canvas = document.getElementById('starfield');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d', { alpha: true });
+            const SETTINGS = {
+                baseStars: 220, galaxyCount: 3, twinkleSpeed: 0.02, cometChance: 0.003,
+                parallaxStrength: 0.002, maxStarSize: 2.5
+            };
+            let width = 0; let height = 0; let dpr = Math.max(1, window.devicePixelRatio || 1);
+            let stars = []; let galaxies = []; let comets = [];
+            let pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+            let last = performance.now();
+
+            function rand(min = 0, max = 1) { return Math.random() * (max - min) + min; }
+            const hsla = (h, s, l, a) => `hsla(${h}, ${s}%, ${l}%, ${a})`;
+            const rgba = (r, g, b, a) => `rgba(${r}, ${g}, ${b}, ${a})`;
+
+            function createStar() {
+                const size = rand(0.5, SETTINGS.maxStarSize); const depth = rand(0.1, 1.0);
+                return {
+                    x: rand(0, width), y: rand(0, height), size: size, depth: depth,
+                    baseAlpha: rand(0.3, 0.8) * depth, currentAlpha: 0, twinkle: rand(0, Math.PI * 2),
+                    twinkleSpeed: SETTINGS.twinkleSpeed * rand(0.8, 1.2), colorShift: rand(-15, 15),
+                    vx: rand(-0.5, 0.5) * 0.05 * depth, vy: rand(-0.5, 0.5) * 0.05 * depth, renderX: 0, renderY: 0
+                };
+            }
+            function createGalaxy() {
+                return {
+                    x: rand(0, width), y: rand(0, height), radius: rand(150, 450), hue: rand(200, 280),
+                    alpha: rand(0.05, 0.15), drift: rand(-0.02, 0.02)
+                };
+            }
+            function createComet() {
+                const startEdge = Math.random() < 0.5 ? 0 : width;
+                const startY = rand(0, height); const angle = startEdge === 0 ? rand(-20, 20) : rand(160, 200);
+                const speed = rand(1500, 3000); const rad = angle * (Math.PI / 180);
+                return {
+                    x: startEdge, y: startY, vx: Math.cos(rad) * speed, vy: Math.sin(rad) * speed,
+                    hue: rand(250, 300), alpha: 1.0, len: rand(80, 150)
+                };
+            }
+
+            function resize() {
+                dpr = Math.max(1, window.devicePixelRatio || 1);
+                width = Math.max(300, window.innerWidth); height = Math.max(300, window.innerHeight);
+                canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+                canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0); initScene();
+            }
+            function initScene() {
+                stars = []; galaxies = []; comets = [];
+                const scale = (width * height) / (1920 * 1080);
+                const targetStars = Math.round(SETTINGS.baseStars * Math.max(0.5, scale));
+                for (let i = 0; i < targetStars; i++) { stars.push(createStar()); }
+                for (let i = 0; i < SETTINGS.galaxyCount; i++) { galaxies.push(createGalaxy()); }
+            }
+            function update(dt) {
+                pointer.x += (pointer.tx - pointer.x) * 0.08; pointer.y += (pointer.ty - pointer.y) * 0.08;
+                const normalizedMovement = dt * 60;
+                for (let s of stars) {
+                    s.twinkle += s.twinkleSpeed * dt; const tw = (Math.sin(s.twinkle) * 0.5 + 0.5);
+                    s.x += s.vx * normalizedMovement; s.y += s.vy * normalizedMovement;
+                    const px = (pointer.x - width / 2) * (s.depth * SETTINGS.parallaxStrength);
+                    const py = (pointer.y - height / 2) * (s.depth * SETTINGS.parallaxStrength);
+                    s.renderX = s.x + px; s.renderY = s.y + py;
+                    if (s.x < -50) s.x = width + 50; if (s.x > width + 50) s.x = -50;
+                    if (s.y > height + 50) s.y = -50; if (s.y < -50) s.y = height + 50;
+                    s.currentAlpha = s.baseAlpha * (0.6 + 0.4 * tw);
+                }
+                for (let g of galaxies) {
+                    g.x += g.drift * dt * 10;
+                    if (g.x < -g.radius) g.x = width + g.radius;
+                    if (g.x > width + g.radius) g.x = -g.radius;
+                }
+                for (let i = comets.length - 1; i >= 0; i--) {
+                    const c = comets[i]; c.x += c.vx * dt; c.y += c.vy * dt; c.len *= 0.995; c.alpha *= 0.997;
+                    if (c.x < -200 || c.x > width + 200 || c.alpha < 0.02) { comets.splice(i, 1); }
+                }
+                if (Math.random() < SETTINGS.cometChance) { comets.push(createComet()); }
+            }
+            function draw() {
+                const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, '#020417'); g.addColorStop(1, '#04061a');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, width, height);
+                for (let g of galaxies) {
+                    const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.radius);
+                    grad.addColorStop(0, hsla(g.hue, 70, 60, g.alpha)); grad.addColorStop(0.25, hsla(g.hue + 20, 70, 45, g.alpha * 0.7));
+                    grad.addColorStop(0.6, hsla(g.hue + 50, 70, 30, g.alpha * 0.25)); grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = grad; ctx.beginPath();
+                    ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+                }
+                for (let s of stars) {
+                    const r = Math.max(0.2, s.size); const alpha = Math.max(0, Math.min(1, s.currentAlpha));
+                    const grad = ctx.createRadialGradient(s.renderX, s.renderY, 0, s.renderX, s.renderY, r * 6); const hue = 200 + s.colorShift;
+                    grad.addColorStop(0, rgba(255, 255, 255, alpha)); grad.addColorStop(0.2, hsla(hue, 90, 70, alpha * 0.6));
+                    grad.addColorStop(0.7, rgba(0, 0, 0, 0)); ctx.fillStyle = grad; ctx.beginPath();
+                    ctx.arc(s.renderX, s.renderY, r * 6, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = rgba(255, 255, 255, alpha); ctx.beginPath();
+                    ctx.arc(s.renderX, s.renderY, r * 0.9, 0, Math.PI * 2); ctx.fill();
+                }
+                for (let c of comets) {
+                    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+                    ctx.strokeStyle = hsla(c.hue, 90, 70, c.alpha); ctx.lineWidth = 2.0; ctx.beginPath();
+                    ctx.moveTo(c.x, c.y); ctx.lineTo(c.x - (c.vx * 0.4 * c.len / 150), c.y - (c.vy * 0.4 * c.len / 150)); ctx.stroke();
+                    ctx.lineWidth = 5 + c.len * 0.05; ctx.beginPath(); ctx.moveTo(c.x, c.y);
+                    ctx.lineTo(c.x - c.vx * 0.1, c.y - c.vy * 0.1); ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            function loop(now) {
+                const dt = Math.min(1, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop);
+            }
+            window.addEventListener('resize', resize);
+            window.addEventListener('mousemove', (e) => { pointer.tx = e.clientX; pointer.ty = e.clientY; });
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches && e.touches[0]) { pointer.tx = e.touches[0].clientX; pointer.ty = e.touches[0].clientY; }
+            }, { passive: true });
+            window.addEventListener('deviceorientation', (ev) => {
+                if (ev.gamma === null) return;
+                const nx = (ev.gamma + 90) / 180 * width; const ny = (ev.beta + 180) / 360 * height;
+                pointer.tx = nx; pointer.ty = ny;
+            });
+            resize(); requestAnimationFrame(loop);
+        })();
+    </script>
+
+    <script>
+        const menuToggle = document.querySelector('.menu-toggle');
+        const navMenu = document.querySelector('.nav-menu');
+        const charCards = document.querySelectorAll('.char-card');
+        const modal = document.getElementById('charModal');
+        const closeBtn = document.querySelector('.close-btn');
+        const profileImage = document.querySelector('.profile img');
+
+        // Logika Audio
+        const bgMusic = document.getElementById('bg-music');
+        bgMusic.volume = 0.4; // Volume 40%
+        document.addEventListener('click', () => {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(error => {
+                    console.log("Audio playback failed (Autoplay blocked):", error);
+                });
+            }
+        }, { once: true });
+
+        // Toggle Navbar
+        menuToggle.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+        });
+
+        // Tutup menu jika klik link
+        navMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (navMenu.classList.contains('active')) {
+                    navMenu.classList.remove('active');
+                }
+            });
+        });
+
+        // Fungsionalitas Zoom pada Gambar Profil
+        profileImage.addEventListener('click', () => {
+            profileImage.classList.toggle('zoomed');
+        });
+
+        // Tampilkan Modal
+        charCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const charName = card.dataset.name;
+                document.getElementById('modalName').textContent = charName.charAt(0).toUpperCase() + charName.slice(1);
+
+                // Ganti lore statis
+                let loreText = "Detail Lore tentang karakter akan muncul di sini.";
+                if (charName === "castorice") loreText = "Welcome to Okhema. I am Castorice. Apologies, it is my habit to keep my distance from others... I can get closer if you wish, however.";
+                if (charName === "cyrene") loreText = "Is this a meeting ordained by fate, or... a long-overdue reunion? It's making my heart beat faster. Then... please once again call me 'Cyrene,' just like when we met the first time, okay?.";
+                if (charName === "hyacine") loreText = "As the descendant of Sky, I, Hyacinthia, will fulfill the Flame-Chase duty with all of you. At the same time, I'll do my best to help everyone as Hyacine, healer of the Twilight Courtyard. This is my good friend and assistant, the little pegasus Ika [sic]. Do you want pet them? Please, go ahead! They love being petted~.";
+
+                document.getElementById('modalLore').textContent = loreText;
+                modal.classList.remove('hidden');
+            });
+        });
+
+        // Tutup Modal
+        closeBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
+        // Tutup Modal jika klik di luar
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.classList.add('hidden');
+            }
+        });
+
+        // Tutup Modal dengan tombol ESC
+        window.addEventListener('keydown', (event) => {
+            if (event.key === "Escape" && !modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+
+</html>
