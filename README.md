@@ -1,0 +1,1 @@
+# Honkai-star-rail-v2
